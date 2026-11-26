@@ -21,11 +21,11 @@ window.MathJax = {
 <header class="topbar">
 <a aria-label="На начало эксперимента" class="brand" href="#experiment"><img class="brand-logo" src="branding/itmo_logo.svg" alt="ИТМО"/><span class="brand-caption">Теория вероятностей<br/>Лабораторная работа&nbsp;№&nbsp;3-4</span></a>
 <div class="assignment" aria-label="Назначенный вариант"><div class="header-track"><button id="header-track-toggle" type="button" class="header-track-toggle" aria-haspopup="listbox" aria-expanded="false" aria-controls="header-track-menu" aria-label="Выбрать направление. Текущее: Биоинженерия"><span id="setup-label" class="setup-track">Биоинженерия</span></button>
-<div id="header-track-menu" class="header-track-menu" role="listbox" aria-label="Выберите направление" tabindex="-1" hidden><div class="header-track-title">Направление</div><div class="header-track-options" id="header-track-options"></div><p>При смене направления начинается новая сессия.</p></div></div>
+<div id="header-track-menu" class="header-track-menu" role="listbox" aria-label="Выберите направление" tabindex="-1" hidden><div class="header-track-title">Направление</div><div class="header-track-options" id="header-track-options"></div><p>Прогресс сохраняется отдельно для каждого направления и варианта.</p></div></div>
 <div class="header-variant"><button id="header-variant-toggle" type="button" class="header-variant-toggle" aria-haspopup="listbox" aria-expanded="false" aria-controls="header-variant-menu" aria-label="Выбрать вариант. Текущий: 01"><span>Вариант</span><strong id="header-variant-value">01</strong></button>
-<div id="header-variant-menu" class="header-variant-menu" role="listbox" aria-label="Выберите номер варианта" tabindex="-1" hidden><div class="header-variant-title">Выберите вариант <span>01-18</span></div><div class="header-variant-options" id="header-variant-options"></div><p>При смене варианта начинается новая сессия.</p></div></div><button id="demo-settings-trigger" class="settings-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="demo-settings" hidden>Настроить стенд</button><button id="student-reset" class="subtle-reset" type="button" aria-label="Начать новый опыт">Новая сессия ↻</button></div>
+<div id="header-variant-menu" class="header-variant-menu" role="listbox" aria-label="Выберите номер варианта" tabindex="-1" hidden><div class="header-variant-title">Выберите вариант <span>01-18</span></div><div class="header-variant-options" id="header-variant-options"></div><p>При возврате к варианту восстановится сохранённая сессия.</p></div></div><button id="demo-settings-trigger" class="settings-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="demo-settings" hidden>Настроить стенд</button><button id="student-reset" class="subtle-reset" type="button" aria-label="Начать новый опыт">Новая сессия ↻</button></div>
 <div class="demo-settings" id="demo-settings" hidden aria-label="Преподавательская настройка вариантов">
- <div class="small-cap">Настройки показа · смена направления сбросит измерения</div>
+ <div class="small-cap">Настройки показа · прогресс хранится отдельно для каждого варианта</div>
  <div class="track-segments" role="group" aria-label="Направление">
   <button type="button" data-track="bio" aria-pressed="true">Биоинженерия</button>
   <button type="button" data-track="fbit" aria-pressed="false">ФБИТ</button>
@@ -82,5 +82,5 @@ window.MathJax = {
 <footer><span>Теория вероятностей · Лабораторная работа&nbsp;№&nbsp;3-4</span><span>Две стадии: от скрытого времени к прогнозу</span><span id="session-id" hidden></span></footer>
 </div>
 <div aria-live="polite" class="toast" id="toast" role="status"></div>
-<script defer src="assets/app.js"></script>
+<script defer src="assets/app.js?v=20261126-1"></script>
 </body></html>

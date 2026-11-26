@@ -78,11 +78,50 @@ function uniformCDF(t,m1,m2){const a=2*m1,b=2*m2;return clamp((pos(t)**2-pos(t-a
 function cdfT(t,m1=state.params.m1,m2=state.params.m2){return family()==='E'?expCDF(t,m1,m2):uniformCDF(t,m1,m2)}
 function conditional(t){const {m1,m2}=state.params;if(!(t>0))return null;if(family()==='E'){const z=(1/m1-1/m2)*t/2;if(z>700)return 0;if(z< -700)return 1;return 1/(1+Math.exp(z))}const a=Math.max(0,t-2*m2),b=Math.min(t,2*m1);return b<=a?null:clamp((b-Math.max(a,t/2))/(b-a),0,1)}
 function normalCDF(z){const t=1/(1+.2316419*Math.abs(z));const d=.3989422804014327*Math.exp(-z*z/2);const p=1-d*t*(.31938153+t*(-.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return z>=0?p:1-p}
-function save(){try{localStorage.setItem('itmo-lr34-research-v1',JSON.stringify(state))}catch(e){}}
+// Хранилище по направлению и варианту. Старый ключ оставляем как резервную копию.
+const LEGACY_KEY='itmo-lr34-research-v1';
+const sessionKey=(track,variant)=>`${LEGACY_KEY}:${track}:${variant}`;
+function readSession(track,variant){
+ const key=sessionKey(track,variant), raw=localStorage.getItem(key);
+ // Только точное совпадение варианта; старый ключ не удаляется.
+ const data=raw===null?localStorage.getItem(LEGACY_KEY):raw;
+ if(!data)return null;
+ const s=JSON.parse(data);
+ if(!s||s.track!==track||s.variant!==variant)return null;
+ return s;
+}
+function save(){try{
+ localStorage.setItem(sessionKey(state.track,state.variant),JSON.stringify(state));
+ $('session-id').hidden=true;return true;
+}catch(e){
+ $('session-id').hidden=false;
+ $('session-id').textContent='Автосохранение недоступно. Перед закрытием страницы выгрузите журнал JSON/CSV.';
+ return false;
+}}
 function initial(track='bio',variant=1){const p=params(track,variant); const s={version:7,track,variant,params:p,rng:seedHash('itmo-lr34/'+track+'/'+variant),trials:[],sensor:false,prediction:null,predictionNote:'',sensorForecast:'',collapsed:{},modelRevealed:false,decisionForecast:'',decisionLocked:false,decisionVerification:null,decisionInputs:null,decisionAttempt:null,conditionalResponse:null,conditionalAttempts:0,conditionalCorrect:false,conditionalRevealed:false,batchN:100,batchAnswers:null,batchParamsVerified:false,batchParamAttempts:0,batchResults:{},batchReveals:{},batchPredictions:{},batchReveal:false,batchResult:null,threshold:1.15*(p.m1+p.m2),deadline:1.55*(p.m1+p.m2),createdAt:new Date().toISOString()};return s}
-function restore(){try{let s=JSON.parse(localStorage.getItem('itmo-lr34-research-v1'));if(s&&(s.version===1||s.version===2||s.version===3||s.version===4||s.version===5||s.version===6||s.version===7)&&TRACKS[s.track]&&s.variant>=1&&s.variant<=VARIANT_COUNT&&Array.isArray(s.trials)){if(s.version<6){state=initial(s.track,s.variant);return false;}const oldRelease=false,oldDecision=false,oldBatchThreshold=s.version===6;s.version=7;s.trials=s.trials.map(r=>r.measured?r:{t:r.t,measured:false});s.collapsed=s.collapsed||{};s.sensorForecast=s.sensorForecast||'';if(oldRelease){s.decisionLocked=false;s.decisionVerification=null;s.decisionChoice=null;s.decisionAttempt=null;s.decisionInputs=null;s.batchResult=null;s.conditionalResponse=null;s.conditionalAttempts=0;s.conditionalCorrect=false;s.conditionalRevealed=false;s.batchParamsVerified=false;s.batchParamAttempts=0;s.batchResults={};s.batchReveals={};s.batchPredictions={};s.collapsed.decision=false;s.collapsed.batch=false;s.collapsed.model=false;}if(oldDecision){s.decisionLocked=false;s.decisionVerification=null;s.decisionAttempt=null;s.decisionInputs=null;s.decisionForecast='';s.batchResults={};s.batchReveals={};s.batchPredictions={};s.collapsed.decision=false;s.collapsed.batch=false;}if(oldBatchThreshold){s.batchResults={};s.batchReveals={};s.batchPredictions={};s.collapsed.batch=false;}state=s;state.decisionInputs=state.decisionInputs||null;state.decisionForecast=state.decisionForecast||'';state.decisionAttempt=state.decisionAttempt||null;state.conditionalResponse=state.conditionalResponse||null;state.batchN=state.batchN||100;state.batchAnswers=state.batchAnswers||null;state.batchReveal=!!state.batchReveal;state.conditionalAttempts=state.conditionalAttempts||0;state.conditionalCorrect=!!state.conditionalCorrect;state.conditionalRevealed=!!state.conditionalRevealed;state.batchParamsVerified=!!state.batchParamsVerified;state.batchParamAttempts=state.batchParamAttempts||0;state.batchResults=state.batchResults||{};state.batchReveals=state.batchReveals||{};state.batchPredictions=state.batchPredictions||{};return true}}catch(e){}state=initial();return false}
+function restore(track=assignedTrack,variant=assignedVariant){try{let s=readSession(track,variant);if(s&&(s.version===1||s.version===2||s.version===3||s.version===4||s.version===5||s.version===6||s.version===7)&&TRACKS[s.track]&&s.variant>=1&&s.variant<=VARIANT_COUNT&&Array.isArray(s.trials)){if(s.version<6){state=initial(s.track,s.variant);return false;}const oldRelease=false,oldDecision=false,oldBatchThreshold=s.version===6;s.version=7;s.trials=s.trials.map(r=>r.measured?r:{t:r.t,measured:false});s.collapsed=s.collapsed||{};s.sensorForecast=s.sensorForecast||'';if(oldRelease){s.decisionLocked=false;s.decisionVerification=null;s.decisionChoice=null;s.decisionAttempt=null;s.decisionInputs=null;s.batchResult=null;s.conditionalResponse=null;s.conditionalAttempts=0;s.conditionalCorrect=false;s.conditionalRevealed=false;s.batchParamsVerified=false;s.batchParamAttempts=0;s.batchResults={};s.batchReveals={};s.batchPredictions={};s.collapsed.decision=false;s.collapsed.batch=false;s.collapsed.model=false;}if(oldDecision){s.decisionLocked=false;s.decisionVerification=null;s.decisionAttempt=null;s.decisionInputs=null;s.decisionForecast='';s.batchResults={};s.batchReveals={};s.batchPredictions={};s.collapsed.decision=false;s.collapsed.batch=false;}if(oldBatchThreshold){s.batchResults={};s.batchReveals={};s.batchPredictions={};s.collapsed.batch=false;}state=s;state.decisionInputs=state.decisionInputs||null;state.decisionForecast=state.decisionForecast||'';state.decisionAttempt=state.decisionAttempt||null;state.conditionalResponse=state.conditionalResponse||null;state.batchN=state.batchN||100;state.batchAnswers=state.batchAnswers||null;state.batchReveal=!!state.batchReveal;state.conditionalAttempts=state.conditionalAttempts||0;state.conditionalCorrect=!!state.conditionalCorrect;state.conditionalRevealed=!!state.conditionalRevealed;state.batchParamsVerified=!!state.batchParamsVerified;state.batchParamAttempts=state.batchParamAttempts||0;state.batchResults=state.batchResults||{};state.batchReveals=state.batchReveals||{};state.batchPredictions=state.batchPredictions||{};return true}}catch(e){}state=initial(track,variant);return false}
 function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('shown');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('shown'),3500)}
-function reset(track=state.track,variant=state.variant,ask=false){if(ask&&!confirm('Удалить текущие измерения и начать новый эксперимент? Экспортируйте журнал заранее, если он нужен.'))return;state=initial(track,variant);busy=false;save();renderAll();toast('Новая экспериментальная сессия готова.')}
+function clearSessionFields(){
+ for(const id of ['conditional-input',...probabilityInputs,'decision-forecast','batch-mu','batch-sigma','batch-prob'])$(id).value='';
+ for(const id of ['conditional-feedback','decision-entry-feedback','batch-param-feedback','batch-forecast-feedback'])renderMarkup(id,'');
+ for(const id of ['latest-x','latest-y','latest-t']){clearMath($(id));delete $(id).dataset.tex;$(id).textContent='–';}
+}
+function saveAssignmentInUrl(track,variant){
+ try{const u=new URL(location.href);u.searchParams.set('track',track);u.searchParams.set('variant',String(variant).padStart(2,'0'));history.replaceState(history.state,'',u.pathname+u.search+u.hash)}catch(e){}
+}
+function switchSession(track,variant){
+ if(busy){toast('Дождитесь завершения текущего опыта.');return;}
+ if(track===state.track&&variant===state.variant)return;
+ if(!save()&&!confirm('Автосохранение недоступно. При смене варианта текущий прогресс может быть потерян. Продолжить?'))return;
+ clearSessionFields();const restored=restore(track,variant);
+ saveAssignmentInUrl(track,variant);renderAll();
+ toast(restored?'Сохранённая сессия восстановлена.':'Новая экспериментальная сессия готова.');
+}
+function reset(track=state.track,variant=state.variant,ask=false){
+ if(busy){toast('Дождитесь завершения текущего опыта.');return;}
+ if(ask&&!confirm('Удалить текущие измерения и начать новый эксперимент? Экспортируйте журнал заранее, если он нужен.'))return;
+ clearSessionFields();state=initial(track,variant);renderAll();toast('Новая экспериментальная сессия готова.');
+}
 function unmeasured(){return state.trials.filter(t=>!t.measured).length}
 function measured(){return state.trials.filter(t=>t.measured).length}
 function svgApparatus(){const isBio=state.track==='bio',isNano=state.track==='nano', mid=state.sensor;const on=busy?'#ffd09a':'#a7e6d2';let main='';
@@ -91,7 +130,7 @@ else if(isNano){main=`<g><text x="22" y="23" fill="#9DB9C1" font-size="12" lette
 else{main=`<g><text x="22" y="23" fill="#9DB9C1" font-size="12" letter-spacing="1">АСИНХРОННАЯ ДОСТАВКА СОБЫТИЯ</text><g stroke="#829EA6" stroke-width="2" fill="none"><path d="M54 129H465"/></g><g fill="#31505B" stroke="#7298A3" stroke-width="1.4"><rect x="24" y="92" width="80" height="70" rx="5"/><rect x="171" y="92" width="82" height="70" rx="5"/><rect x="333" y="92" width="82" height="70" rx="5"/><rect x="462" y="92" width="37" height="70" rx="5"/></g><g font-size="14" fill="#E1EBE9" text-anchor="middle"><text x="64" y="132">A</text><text x="212" y="132">R1</text><text x="374" y="132">R2</text><text x="481" y="132">C</text></g><g stroke="#C5AF88" stroke-width="1.3" fill="none"><path d="M192 82Q212 43 232 82"/><path d="M201 75Q212 57 222 75"/><path d="M354 82Q374 43 394 82"/><path d="M363 75Q374 57 384 75"/></g><g font-size="10" fill="#9DB9C1" text-anchor="middle"><text x="210" y="188">ожидание 1</text><text x="374" y="188">ожидание 2</text></g></g>`}
 return `${main}<g><line x1="256" y1="187" x2="256" y2="215" stroke="${mid?'#E2B278':'#506872'}" stroke-dasharray="3 4"/><circle cx="256" cy="218" r="5.5" fill="${mid?'#E2B278':'#3C5962'}" stroke="${mid?'#E2B278':'#879CA3'}"/><text x="271" y="222" font-size="11" fill="${mid?'#E2B278':'#7C949E'}">${mid?'B · измеряется':'B · не регистрируется'}</text></g>`}
 function updateStatus(msg, running=false){$('instrument-status').textContent=msg;$('state-light').classList.toggle('pulse',running)}
-function runOne(){if(busy)return;busy=true;$('one-trial').disabled=true;$('series').disabled=true;updateStatus('Процесс выполняется',true);const trial=nextSample(), t=trial.x+trial.y;const duration=720; const s=state.sensor; const p=$('action-tip');p.textContent=s?'Идёт регистрация A → B → C. Воспроизведение ускорено.':'Записаны только моменты A и C. Воспроизведение ускорено.';if(s){setTimeout(()=>{updateStatus('Событие B зарегистрировано',true)}, Math.max(90,Math.floor(duration*trial.x/t)))}setTimeout(()=>{state.trials.push(s?{...trial,t,measured:true}:{t,measured:false});busy=false;updateStatus('Проход завершён');save();renderAll();toast(s?'Три временные метки зарегистрированы.':'Полное время зарегистрировано.')},duration)}
+function runOne(){if(busy)return;busy=true;renderSensorGate();$('one-trial').disabled=true;$('series').disabled=true;updateStatus('Процесс выполняется',true);const trial=nextSample(), t=trial.x+trial.y;const duration=720; const s=state.sensor; const p=$('action-tip');p.textContent=s?'Идёт регистрация A → B → C. Воспроизведение ускорено.':'Записаны только моменты A и C. Воспроизведение ускорено.';if(s){setTimeout(()=>{updateStatus('Событие B зарегистрировано',true)}, Math.max(90,Math.floor(duration*trial.x/t)))}setTimeout(()=>{state.trials.push(s?{...trial,t,measured:true}:{t,measured:false});busy=false;updateStatus('Проход завершён');save();renderAll();toast(s?'Три временные метки зарегистрированы.':'Полное время зарегистрировано.')},duration)}
 function runSeries(){if(busy)return; const s=state.sensor;for(let i=0;i<12;i++){const o=nextSample();state.trials.push(s?{...o,t:o.x+o.y,measured:true}:{t:o.x+o.y,measured:false})}save();renderAll();toast('12 независимых проходов добавлены в журнал.')}
 function traceSVG(){let svg='';const all=state.trials.slice(-18), mean=mu(),maxShow=Math.max(3.2*mean,...all.map(t=>t.t))*1.03;const x0=51,x1=646, y0=68,w=x1-x0;const tx=t=>x0+clamp(t/maxShow,0,1)*w;let ticks=5;svg+=`<text x="53" y="26" fill="#C0CED0" font-size="12">${state.trials.length?`Измерения ${Math.max(1,state.trials.length-all.length+1)}–${state.trials.length}`:'Готов к первому измерению'}</text>`;for(let k=0;k<=ticks;k++){let x=x0+w*k/ticks;svg+=`<line x1="${x.toFixed(1)}" y1="${y0-9}" x2="${x.toFixed(1)}" y2="389" stroke="#36515C" stroke-width=".9"/><text x="${x.toFixed(1)}" y="410" fill="#91A8B0" text-anchor="middle" font-size="11">${fmt(maxShow*k/ticks,1)}</text>`}svg+=`<text x="643" y="28" fill="#95B4BA" font-size="10" text-anchor="end">ВРЕМЯ, ${profile().unit}</text>`;
 if(!all.length){svg+=`<text x="350" y="222" text-anchor="middle" fill="#D2DEDF" font-family="Georgia,serif" font-size="24">Первый опыт начнёт запись</text><text x="350" y="243" text-anchor="middle" fill="#819CA6" font-size="12">Здесь появятся вход и выход</text>`;return svg}
@@ -110,7 +149,7 @@ function renderTrack(){
  $('instrument-title').textContent=p.title;$('instrument-description').textContent=p.description;$('unit-label').textContent=p.unit;
  $('apparatus').innerHTML=svgApparatus();$('fbit-phase').hidden=state.track!=='fbit';
  $('total-count').textContent=state.trials.length+' '+(state.trials.length%10===1&&state.trials.length%100!==11?'опыт':(state.trials.length%10>=2&&state.trials.length%10<=4&&(state.trials.length%100<12||state.trials.length%100>14)?'опыта':'опытов'));$('indicator-b').classList.toggle('active',state.sensor);
- $('session-id').textContent='';
+ // Предупреждение о недоступном автосохранении обновляется в save().
  $('series').disabled=busy;$('one-trial').disabled=busy;
  updateStatus(busy?'Процесс выполняется':state.trials.length?'Прибор готов к следующему опыту':'Готово к запуску',busy);
  $('demo-settings-trigger').hidden=!demo;
@@ -118,14 +157,26 @@ function renderTrack(){
  $('variant-menu-toggle').textContent=String(state.variant).padStart(2,'0');
  document.querySelectorAll('[role="option"][data-variant]').forEach(b=>b.setAttribute('aria-selected',String(Number(b.dataset.variant)===state.variant)));
 }
+function sensorBlockReason(){
+ if(state.sensor)return 'Вывод и прогноз зафиксированы. Новые запуски регистрируют B.';
+ if(busy)return 'Дождитесь завершения текущего опыта.';
+ if(unmeasured()<6)return 'Для первого вывода проведите не менее 6 опытов.';
+ if(!state.prediction)return 'Выберите, что позволяют установить текущие измерения.';
+ if(!(state.predictionNote||'').trim())return 'Объясните выбор: чего не хватает в исходном журнале?';
+ if((state.sensorForecast||'').trim().length<10)return 'Сформулируйте короткий прогноз о будущих метках B.';
+ return '';
+}
+function renderSensorGate(){
+ const reason=sensorBlockReason();
+ $('connect-sensor').disabled=Boolean(reason);
+ $('sensor-hint').textContent=reason||'Теперь подключите B: его метки появятся только в новых опытах.';
+}
 function renderSensor(){
  const checked=document.querySelector(`input[name="hypothesis"][value="${state.prediction||''}"]`);
  document.querySelectorAll('input[name=hypothesis]').forEach(el=>{el.disabled=state.sensor;el.checked=el===checked});
  $('hypothesis-note').disabled=state.sensor;$('hypothesis-note').value=state.predictionNote||'';
  $('sensor-forecast').disabled=state.sensor;$('sensor-forecast').value=state.sensorForecast||'';
- const chosen=state.prediction, can=!state.sensor&&unmeasured()>=6&&Boolean(chosen)&&(state.sensorForecast||'').trim().length>=10;
- $('connect-sensor').disabled=!can;
- $('sensor-hint').textContent=state.sensor?'Вывод и прогноз зафиксированы. Новые запуски регистрируют B.':unmeasured()<6?'Для первого вывода проведите не менее 6 опытов.':!chosen?'Выберите, что позволяют установить текущие измерения.':(state.sensorForecast||'').trim().length<10?'Сформулируйте короткий прогноз о будущих метках B.':'Теперь подключите B: его метки появятся только в новых опытах.';
+ renderSensorGate();
  $('sensor-result').hidden=!state.sensor;
  if(state.sensor){
   const last=state.trials.filter(t=>t.measured).slice(-1)[0];
@@ -164,7 +215,7 @@ function renderModel(){
  $('conditional-reveal').disabled=state.conditionalCorrect;
  $('conditional-complete').hidden=!state.conditionalCorrect;
  if(answer){
-   if(document.activeElement!==$('conditional-input'))$('conditional-input').value=answer.input;
+   if(document.activeElement!==$('conditional-input'))$('conditional-input').value=state.conditionalDraft??answer.input;
    if(state.conditionalCorrect){
      renderMarkup('conditional-feedback',`Верно в пределах допуска. Ваш результат: ${mathprob(answer.value)}.${state.conditionalRevealed?' Ответ ранее был раскрыт для самопроверки; это сохранено в журнале.':' Этап модели завершён.'}`);
    }else if(state.conditionalRevealed){
@@ -176,7 +227,7 @@ function renderModel(){
    }else{
      renderMarkup('conditional-feedback',`Расчёт всё ещё отличается от модели (попыток: ${state.conditionalAttempts}). Сверьте пределы интеграла; при необходимости отдельно откройте ответ для самопроверки.`);
    }
- }else renderMarkup('conditional-feedback','');
+ }else{if(document.activeElement!==$('conditional-input'))$('conditional-input').value=state.conditionalDraft||'';renderMarkup('conditional-feedback','');}
  drawScatter();drawCDF();
 }
 function renderDecision(){
@@ -395,10 +446,10 @@ function collectExport(){return {schema:'itmo-lr34-two-stages/v3',exportedAt:new
 function download(name,text,type){const blob=new Blob([text],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 function initEvents(){
  $('demo-settings-trigger').addEventListener('click',()=>{const box=$('demo-settings'),next=box.hidden;box.hidden=!next;$('demo-settings-trigger').setAttribute('aria-expanded',String(next));});
- document.querySelectorAll('[data-track]').forEach(b=>b.addEventListener('click',()=>{if(!demo||b.dataset.track===state.track)return;if(confirm('Сменить направление и начать новую сессию?'))reset(b.dataset.track,state.variant)}));
+ document.querySelectorAll('[data-track]').forEach(b=>b.addEventListener('click',()=>{if(!demo||b.dataset.track===state.track)return;switchSession(b.dataset.track,state.variant)}));
  const menu=$('variant-menu');for(let i=1;i<=VARIANT_COUNT;i++){const b=document.createElement('button');b.type='button';b.setAttribute('role','option');b.tabIndex=-1;b.dataset.variant=i;b.textContent=String(i).padStart(2,'0');menu.append(b);b.addEventListener('click',()=>chooseVariant(i));}
  function closeMenu(){menu.hidden=true;$('variant-menu-toggle').setAttribute('aria-expanded','false');}
- function chooseVariant(i){if(!demo)return;closeMenu();if(i===state.variant){$('variant-menu-toggle').focus();return}if(confirm('Сменить вариант и сбросить измерения?'))reset(state.track,i);$('variant-menu-toggle').focus()}
+ function chooseVariant(i){if(!demo)return;closeMenu();if(i===state.variant){$('variant-menu-toggle').focus();return}switchSession(state.track,i);$('variant-menu-toggle').focus()}
  $('variant-prev').addEventListener('click',()=>chooseVariant(state.variant===1?VARIANT_COUNT:state.variant-1));
  $('variant-next').addEventListener('click',()=>chooseVariant(state.variant===VARIANT_COUNT?1:state.variant+1));
  $('variant-menu-toggle').addEventListener('click',()=>{menu.hidden=!menu.hidden;const opened=!menu.hidden;$('variant-menu-toggle').setAttribute('aria-expanded',String(opened));if(opened){const chosen=menu.querySelector(`[data-variant="${state.variant}"]`);chosen?.focus();}});
@@ -408,18 +459,13 @@ function initEvents(){
  const trackToggle=$('header-track-toggle'),trackMenu=$('header-track-menu'),trackOptions=$('header-track-options');
  const trackNames={bio:'Биоинженерия',fbit:'ФБИТ',nano:'Физика и наноструктуры'};
  const closeTrack=()=>{trackMenu.hidden=true;trackToggle.setAttribute('aria-expanded','false')};
- const saveAssignmentInUrl=(track,variant)=>{
-  try{const u=new URL(location.href);u.searchParams.set('track',track);u.searchParams.set('variant',String(variant).padStart(2,'0'));history.replaceState(history.state,'',u.pathname+u.search+u.hash)}catch(e){}
- };
  for(const track of ['bio','fbit','nano']){
   const item=document.createElement('button');item.type='button';item.role='option';item.tabIndex=-1;
   item.dataset.selectTrack=track;item.textContent=trackNames[track];
   item.setAttribute('aria-label','Направление: '+trackNames[track]);
   item.addEventListener('click',()=>{
    closeTrack();
-   if(track!==state.track&&(!state.trials.length||confirm('Сменить направление? Текущие измерения будут сброшены.'))){
-    reset(track,state.variant);saveAssignmentInUrl(track,state.variant);
-   }
+   if(track!==state.track)switchSession(track,state.variant);
    trackToggle.focus();
   });trackOptions.append(item);
  }
@@ -451,7 +497,7 @@ function initEvents(){
   item.dataset.variant=i;item.textContent=String(i).padStart(2,'0');
   item.setAttribute('aria-label','Вариант '+String(i).padStart(2,'0'));
   item.addEventListener('click',()=>{
-   closeHead();if(i!==state.variant&&(!state.trials.length||confirm('Сменить вариант? Текущие измерения будут сброшены.'))){reset(state.track,i);saveAssignmentInUrl(state.track,i);}
+   closeHead();if(i!==state.variant)switchSession(state.track,i);
    headToggle.focus();
   });headOptions.append(item);
  }
@@ -478,11 +524,12 @@ function initEvents(){
  $('one-trial').addEventListener('click',runOne);$('series').addEventListener('click',runSeries);
  $('threshold').addEventListener('input',e=>{state.threshold=Number(e.target.value);renderMeasures();save()});
  document.querySelectorAll('input[name=hypothesis]').forEach(el=>el.addEventListener('change',e=>{state.prediction=e.target.value;renderSensor();save()}));
- $('hypothesis-note').addEventListener('input',e=>{state.predictionNote=e.target.value;save()});
- $('sensor-forecast').addEventListener('input',e=>{state.sensorForecast=e.target.value;renderSensor();save()});
+ $('hypothesis-note').addEventListener('input',e=>{if(state.sensor)return;state.predictionNote=e.target.value;renderSensorGate();save()});
+ $('sensor-forecast').addEventListener('input',e=>{if(state.sensor)return;state.sensorForecast=e.target.value;renderSensorGate();save()});
  document.querySelectorAll('[data-fold]').forEach(btn=>btn.addEventListener('click',()=>{const id=btn.dataset.fold;state.collapsed=state.collapsed||{};state.collapsed[id]=!state.collapsed[id];renderFoldButtons();requestAnimationFrame(()=>{if(state.modelRevealed){drawScatter();drawCDF()}const br=state.batchResults[String(state.batchN)];if(br)drawBatch(br)});save();}));
- $('connect-sensor').addEventListener('click',()=>{if(state.sensor||unmeasured()<6||!state.prediction||(state.sensorForecast||'').trim().length<10)return;state.sensor=true;renderAll();toast('Датчик B включён. Новые опыты будут иметь три метки.')});
+ $('connect-sensor').addEventListener('click',()=>{if(sensorBlockReason())return;state.sensor=true;renderAll();toast('Датчик B включён. Новые опыты будут иметь три метки.')});
  $('reveal-model').addEventListener('click',()=>{if(!modelReady())return;state.modelRevealed=true;state.collapsed.experiment=true;state.collapsed.sensor=true;renderAll();toast('Характеристики установки открыты. Параметры не оценивались по выборке.')});
+ $('conditional-input').addEventListener('input',e=>{state.conditionalDraft=e.target.value;save()});
  $('conditional-check').addEventListener('click',()=>{
   const val=numeric('conditional-input');if(!validProb(val)){renderMarkup('conditional-feedback','Введите вероятность от 0 до 1.');return}
   if(state.conditionalCorrect)return;
@@ -567,6 +614,5 @@ window.addEventListener('resize',()=>{
  });
 });
 restore();
-if(state.track!==assignedTrack||state.variant!==assignedVariant)state=initial(assignedTrack,assignedVariant);
 initEvents();renderAll();
 })();
