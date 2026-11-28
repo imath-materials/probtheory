@@ -578,7 +578,7 @@ function initEvents(){
    const muOK=Math.abs(a-mu())<=Math.max(.015*mu(),.0001);
    const sigma=Math.sqrt(variance());const sigmaOK=Math.abs(b-sigma)<=Math.max(.02*sigma,.0001);
    if(muOK&&sigmaOK){state.batchParamsVerified=true;toast('Характеристики модели проверены. Теперь зафиксируйте прогноз.');}
-   else renderMarkup('batch-param-feedback',state.batchParamAttempts===1?'Параметры не совпадают. Пересчитайте математические ожидания и дисперсии двух стадий; при независимости дисперсии складываются.':'Параметры пока не совпадают. Проверьте, что введено стандартное отклонение \(\sigma=\sqrt{\operatorname{Var}(T)}\), а не дисперсия; единицы измерения тоже важны.');
+   else renderMarkup('batch-param-feedback',state.batchParamAttempts===1?'Параметры не совпадают. Пересчитайте математические ожидания и дисперсии двух стадий; при независимости дисперсии складываются.':'Параметры пока не совпадают. Проверьте, что введено стандартное отклонение \\(\\sigma=\\sqrt{D(T)}\\), а не дисперсия; единицы измерения тоже важны.');
    renderAll();
  });
  $('batch-prob').addEventListener('input',()=>{
