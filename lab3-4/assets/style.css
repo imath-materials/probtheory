@@ -318,3 +318,26 @@ input[type=text]:focus,textarea:focus{border-color:#3c8580;box-shadow:0 0 0 3px 
  .intro-context{font-size:11px;line-height:1.45;margin:7px 0 0}
 }
 @media(max-width:385px){.topbar .header-variant-toggle{padding:7px 8px}.topbar .header-track-toggle{padding:7px 7px}.topbar .header-variant-toggle strong{font-size:12px}.topbar .header-variant-toggle>span:first-child{font-size:10px}}
+
+/* Text fields expand with their content; no manual resize handle. */
+#hypothesis-note,#sensor-forecast,#decision-forecast{resize:none;overflow-y:hidden;box-sizing:border-box;max-height:none}
+/* Risk comparison: one column per quantity, consistent numeric alignment. */
+#decision-table{container-type:inline-size;min-width:0}
+.risk-comparison{width:100%;border-collapse:collapse;table-layout:auto;font-variant-numeric:tabular-nums}
+.risk-comparison th,.risk-comparison td{padding:14px 9px;border-bottom:1px solid #d6ddd9;text-align:right;vertical-align:middle}
+.risk-comparison thead th{padding-top:9px;padding-bottom:9px;color:#687a7d;font-size:12px;font-weight:700;border-bottom-color:#bfcac6;white-space:normal}
+.risk-comparison th:first-child{text-align:left;padding-left:0}
+.risk-comparison td:last-child,.risk-comparison thead th:last-child{padding-right:0}
+.risk-comparison tbody th{font-size:14px;font-weight:400;color:#354e54;white-space:normal}
+.risk-comparison td{font:15px var(--serif);white-space:nowrap}
+.risk-comparison td strong{font:inherit;font-weight:700;color:#28685f}
+.risk-comparison td.risk-empirical{color:#a2754e}
+.risk-comparison td mjx-container{margin:0!important;font-size:100%!important}
+@container (max-width: 520px){
+ .risk-comparison,.risk-comparison tbody{display:block;width:100%}
+ .risk-comparison thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .risk-comparison tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;padding:12px 0;border-bottom:1px solid #d6ddd9}
+ .risk-comparison tbody th{grid-column:1/-1;padding:0;border:0;font-weight:600}
+ .risk-comparison tbody td{padding:0;text-align:left;border:0}
+ .risk-comparison tbody td::before{content:attr(data-label);display:block;font:11px var(--sans);color:#687a7d;margin-bottom:4px;white-space:normal}
+}

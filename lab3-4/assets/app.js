@@ -251,9 +251,9 @@ function renderDecision(){
   const emp=obs?obs.counts[i]/obs.n:null;
   const d=i===0?'–':mathprob(q[0]-v);
   const empLabel=obs?mathprob(emp):'после серии';
-  return `<div class="result-row risk-result-row"><span>${labels[i]}</span><span class="risk-figures"><span title="Ваш прогноз">${mathprob(state.decisionInputs[i])}</span><strong title="Теоретический риск">${mathprob(v)}</strong><span class="risk-empirical" title="Контрольная частота">${empLabel}</span><span title="Абсолютное снижение риска">${d}</span></span></div>`;
+  return `<tr><th scope="row">${labels[i]}</th><td data-label="Ваш прогноз">${mathprob(state.decisionInputs[i])}</td><td data-label="Теория"><strong>${mathprob(v)}</strong></td><td class="risk-empirical" data-label="Опыт">${empLabel}</td><td data-label="Снижение риска">${d}</td></tr>`;
  });
- renderMarkup('decision-table',`<div class="risk-table-head"><span>Режим</span><span>Ваш прогноз · Теория · Опыт · Снижение \\(q_0-q_i\\)</span></div>${entries.join('')}`);
+ renderMarkup('decision-table',`<table class="risk-comparison" aria-label="Сравнение рисков"><thead><tr><th scope="col">Режим</th><th scope="col">Ваш прогноз</th><th scope="col">Теория</th><th scope="col">Опыт</th><th scope="col">Снижение \\(q_0-q_i\\)</th></tr></thead><tbody>${entries.join('')}</tbody></table>`);
  const stronger=q[1]<q[2]?'I':q[2]<q[1]?'II':'одинаков';
  $('decision-explanation').textContent=`Ваш прогноз: «${state.decisionForecast||'–'}». По принятой модели больший абсолютный эффект у изменения ${stronger==='одинаков'?'обоих модулей':`модуля ${stronger}`}. Сравнивайте численные снижения риска, а не только средние времена.`;
  if(obs){
@@ -301,7 +301,28 @@ function renderBatch(){
  }
  $('batch-hint').textContent=n===100?'100 – обязательная контрольная партия: 300 независимых повторений.':'5 и 20 – дополнительные наблюдения разброса; обязательная партия – 100.';
 }
-function renderAll(){renderTrack();renderMeasures();renderSensor();renderModel();renderDecision();renderBatch();setSteps();renderFoldButtons();queueMath();save()}
+// Keep the full text visible, including restored and locked answers.
+function fitTextArea(el){
+ if(!el.getClientRects().length||!el.clientWidth)return;
+ const oldScroll=el.scrollTop;
+ el.style.height='auto';
+ const border=el.offsetHeight-el.clientHeight;
+ el.style.height=Math.max(el.offsetHeight,el.scrollHeight+border)+'px';
+ el.scrollTop=oldScroll;
+}
+function fitTextAreas(){for(const id of ['hypothesis-note','sensor-forecast','decision-forecast'])fitTextArea($(id));}
+function initTextAreas(){
+ const fields=['hypothesis-note','sensor-forecast','decision-forecast'].map($);
+ for(const el of fields)el.addEventListener('input',()=>fitTextArea(el));
+ if(typeof ResizeObserver==='function'){
+  const widths=new WeakMap();
+  const observer=new ResizeObserver(entries=>{for(const entry of entries){const el=entry.target,w=el.clientWidth;if(widths.get(el)!==w){widths.set(el,w);fitTextArea(el);}}});
+  for(const el of fields)observer.observe(el);
+ }
+ window.addEventListener('resize',fitTextAreas);
+ if(document.fonts)document.fonts.ready.then(fitTextAreas);
+}
+function renderAll(){renderTrack();renderMeasures();renderSensor();renderModel();renderDecision();renderBatch();setSteps();renderFoldButtons();fitTextAreas();queueMath();save()}
 function stepStatuses(){return {experiment:state.sensor,sensor:modelReady(),model:modelComplete(),decision:decisionComplete(),batch:!!state.batchResults['100']}}
 function setSteps(){
  const completed=stepStatuses();const opened={experiment:true,sensor:unmeasured()>=1||state.sensor,model:modelReady(),decision:modelComplete(),batch:decisionComplete()};
@@ -445,6 +466,7 @@ function drawBatch(r){
 function collectExport(){return {schema:'itmo-lr34-two-stages/v3',exportedAt:new Date().toISOString(),track:state.track,variant:state.variant,unit:profile().unit,modelFamily:family(),revealedParameters:state.modelRevealed?state.params:null,experiment:{initialDataOnlyTotalTime:true,sensorEnabled:state.sensor,hypothesis:state.prediction,hypothesisNote:state.predictionNote,forecastForSensor:state.sensorForecast||'',measurements:state.trials.map((r,i)=>({trial:i+1,intermediateMeasured:r.measured,T:r.t,X:r.measured?r.x:null,Y:r.measured?r.y:null})),threshold:state.threshold,deadline:state.deadline},decision:{studentForecast:state.decisionForecast,studentProbabilities:state.decisionInputs,locked:state.decisionLocked,comparisonOfBothInterventions:true,verification:state.decisionVerification},conditionalSelfcheck:{attempts:state.conditionalAttempts,correct:state.conditionalCorrect,revealed:state.conditionalRevealed},batches:{analyticalParametersVerified:state.batchParamsVerified,results:state.batchResults,disclosedNormalAnswers:state.batchReveals},modelingNotice:'Это псевдослучайная учебная модель; физические измерения не выполнялись.'}}
 function download(name,text,type){const blob=new Blob([text],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 function initEvents(){
+ initTextAreas();
  $('demo-settings-trigger').addEventListener('click',()=>{const box=$('demo-settings'),next=box.hidden;box.hidden=!next;$('demo-settings-trigger').setAttribute('aria-expanded',String(next));});
  document.querySelectorAll('[data-track]').forEach(b=>b.addEventListener('click',()=>{if(!demo||b.dataset.track===state.track)return;switchSession(b.dataset.track,state.variant)}));
  const menu=$('variant-menu');for(let i=1;i<=VARIANT_COUNT;i++){const b=document.createElement('button');b.type='button';b.setAttribute('role','option');b.tabIndex=-1;b.dataset.variant=i;b.textContent=String(i).padStart(2,'0');menu.append(b);b.addEventListener('click',()=>chooseVariant(i));}
